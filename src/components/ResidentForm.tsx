@@ -27,6 +27,7 @@ const defaultAppliances: Appliance[] = [
 export default function ResidentForm() {
   const { toast } = useToast();
   const [houseId, setHouseId] = useState('');
+  const [currentKw, setCurrentKw] = useState('');
   const [appliances, setAppliances] = useState<Appliance[]>(defaultAppliances);
   const [selectedAppliances, setSelectedAppliances] = useState<Set<string>>(new Set());
   const [applianceQuantities, setApplianceQuantities] = useState<Record<string, number>>({});
@@ -167,6 +168,7 @@ export default function ResidentForm() {
     // Mock save functionality - in real app this would call your backend API
     const data = {
       houseId,
+      currentConnection: Number(currentKw),
       appliances: Array.from(selectedAppliances),
       usageHours,
       calculatedLoad: result?.totalLoad,
@@ -192,14 +194,26 @@ export default function ResidentForm() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div>
-            <Label htmlFor="houseId">House ID</Label>
-            <Input
-              id="houseId"
-              placeholder="Enter your House ID (e.g., H001)"
-              value={houseId}
-              onChange={(e) => setHouseId(e.target.value)}
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="houseId">House ID</Label>
+              <Input
+                id="houseId"
+                placeholder="Enter your House ID (e.g., H001)"
+                value={houseId}
+                onChange={(e) => setHouseId(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="currentKw">Current Connection (kW)</Label>
+              <Input
+                id="currentKw"
+                type="number"
+                placeholder="Enter your current kW connection"
+                value={currentKw}
+                onChange={(e) => setCurrentKw(e.target.value)}
+              />
+            </div>
           </div>
 
           <div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 interface HouseData {
@@ -9,7 +10,7 @@ interface HouseData {
   currentConnection: number;
   recommendedConnection: number;
   totalLoad: number;
-  appliances: string[];
+  appliances: { name: string; quantity: number; wattage: number; hours: number }[];
   usageHours: Record<string, number>;
   suspiciousFlag: boolean;
 }
@@ -21,7 +22,12 @@ const mockHouseData: HouseData[] = [
     currentConnection: 5,
     recommendedConnection: 8,
     totalLoad: 6.5,
-    appliances: ['ac', 'fridge', 'fan', 'geyser'],
+    appliances: [
+      { name: 'Air Conditioner', quantity: 2, wattage: 1500, hours: 8 },
+      { name: 'Refrigerator', quantity: 1, wattage: 200, hours: 24 },
+      { name: 'Ceiling Fan', quantity: 4, wattage: 75, hours: 12 },
+      { name: 'Water Heater', quantity: 1, wattage: 2000, hours: 2 }
+    ],
     usageHours: { ac: 8, fridge: 24, fan: 12, geyser: 2 },
     suspiciousFlag: false,
   },
@@ -30,7 +36,12 @@ const mockHouseData: HouseData[] = [
     currentConnection: 3,
     recommendedConnection: 12,
     totalLoad: 10.2,
-    appliances: ['ac', 'fridge', 'ev_charger', 'washing_machine'],
+    appliances: [
+      { name: 'Air Conditioner', quantity: 1, wattage: 1500, hours: 6 },
+      { name: 'Refrigerator', quantity: 1, wattage: 200, hours: 24 },
+      { name: 'EV Charger', quantity: 1, wattage: 3000, hours: 4 },
+      { name: 'Washing Machine', quantity: 1, wattage: 500, hours: 2 }
+    ],
     usageHours: { ac: 6, fridge: 24, ev_charger: 4, washing_machine: 2 },
     suspiciousFlag: false,
   },
@@ -39,7 +50,11 @@ const mockHouseData: HouseData[] = [
     currentConnection: 10,
     recommendedConnection: 4,
     totalLoad: 1.2,
-    appliances: ['ac', 'geyser', 'washing_machine'],
+    appliances: [
+      { name: 'Air Conditioner', quantity: 3, wattage: 1500, hours: 1 },
+      { name: 'Water Heater', quantity: 2, wattage: 2000, hours: 1 },
+      { name: 'Washing Machine', quantity: 1, wattage: 500, hours: 1 }
+    ],
     usageHours: { ac: 1, geyser: 1, washing_machine: 1 },
     suspiciousFlag: true,
   },
@@ -48,7 +63,12 @@ const mockHouseData: HouseData[] = [
     currentConnection: 7,
     recommendedConnection: 9,
     totalLoad: 7.8,
-    appliances: ['fridge', 'fan', 'geyser', 'washing_machine'],
+    appliances: [
+      { name: 'Refrigerator', quantity: 1, wattage: 200, hours: 24 },
+      { name: 'Ceiling Fan', quantity: 5, wattage: 75, hours: 16 },
+      { name: 'Water Heater', quantity: 1, wattage: 2000, hours: 3 },
+      { name: 'Washing Machine', quantity: 1, wattage: 500, hours: 3 }
+    ],
     usageHours: { fridge: 24, fan: 16, geyser: 3, washing_machine: 3 },
     suspiciousFlag: false,
   },
@@ -58,6 +78,8 @@ const TRANSFORMER_CAPACITY = 250; // kVA
 
 export default function AdminDashboard() {
   const [houses, setHouses] = useState<HouseData[]>(mockHouseData);
+  const [selectedHouse, setSelectedHouse] = useState<HouseData | null>(null);
+  const [isHouseModalOpen, setIsHouseModalOpen] = useState(false);
 
   const totalColonyLoad = houses.reduce((sum, house) => sum + house.totalLoad, 0);
   const isOverloaded = totalColonyLoad > TRANSFORMER_CAPACITY;
@@ -76,6 +98,11 @@ export default function AdminDashboard() {
   ];
 
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))'];
+
+  const handleHouseClick = (house: HouseData) => {
+    setSelectedHouse(house);
+    setIsHouseModalOpen(true);
+  };
 
   return (
     <div className="p-6 space-y-6">
@@ -213,7 +240,11 @@ export default function AdminDashboard() {
               </thead>
               <tbody>
                 {houses.map((house) => (
-                  <tr key={house.houseId} className="border-b hover:bg-muted/50">
+                  <tr 
+                    key={house.houseId} 
+                    className="border-b hover:bg-muted/50 cursor-pointer"
+                    onClick={() => handleHouseClick(house)}
+                  >
                     <td className="p-2 font-medium">{house.houseId}</td>
                     <td className="p-2">{house.currentConnection}</td>
                     <td className="p-2">{house.recommendedConnection}</td>
@@ -264,6 +295,90 @@ export default function AdminDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* House Details Modal */}
+      <Dialog open={isHouseModalOpen} onOpenChange={setIsHouseModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>House Details - {selectedHouse?.houseId}</DialogTitle>
+            <DialogDescription>
+              Complete appliance breakdown and energy consumption details
+            </DialogDescription>
+          </DialogHeader>
+          {selectedHouse && (
+            <div className="space-y-4">
+              {/* Summary Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-accent/30 p-3 rounded-lg text-center">
+                  <div className="text-sm text-muted-foreground">Current</div>
+                  <div className="text-lg font-bold text-primary">{selectedHouse.currentConnection} kW</div>
+                </div>
+                <div className="bg-accent/30 p-3 rounded-lg text-center">
+                  <div className="text-sm text-muted-foreground">Recommended</div>
+                  <div className="text-lg font-bold text-secondary">{selectedHouse.recommendedConnection} kW</div>
+                </div>
+                <div className="bg-accent/30 p-3 rounded-lg text-center">
+                  <div className="text-sm text-muted-foreground">Total Load</div>
+                  <div className="text-lg font-bold">{selectedHouse.totalLoad} kVA</div>
+                </div>
+                <div className="bg-accent/30 p-3 rounded-lg text-center">
+                  <div className="text-sm text-muted-foreground">Status</div>
+                  <div className="text-lg font-bold">
+                    {selectedHouse.suspiciousFlag ? (
+                      <Badge className="bg-warning text-warning-foreground">⚠️ Flagged</Badge>
+                    ) : selectedHouse.currentConnection >= selectedHouse.recommendedConnection ? (
+                      <Badge className="bg-success text-success-foreground">✓ Good</Badge>
+                    ) : (
+                      <Badge variant="destructive">⚠ Under-sized</Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Appliances Table */}
+              <div>
+                <h3 className="text-lg font-semibold mb-3">Appliances Breakdown</h3>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead className="bg-muted/50">
+                      <tr>
+                        <th className="text-left p-3 font-medium">Appliance</th>
+                        <th className="text-left p-3 font-medium">Qty</th>
+                        <th className="text-left p-3 font-medium">Wattage</th>
+                        <th className="text-left p-3 font-medium">Hours/Day</th>
+                        <th className="text-left p-3 font-medium">Daily kWh</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedHouse.appliances.map((appliance, index) => (
+                        <tr key={index} className="border-t">
+                          <td className="p-3 font-medium">{appliance.name}</td>
+                          <td className="p-3">{appliance.quantity}</td>
+                          <td className="p-3">{appliance.wattage}W</td>
+                          <td className="p-3">{appliance.hours}h</td>
+                          <td className="p-3 font-medium">
+                            {((appliance.quantity * appliance.wattage * appliance.hours) / 1000).toFixed(1)} kWh
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-muted/30 border-t">
+                      <tr>
+                        <td colSpan={4} className="p-3 font-bold">Total Daily Consumption</td>
+                        <td className="p-3 font-bold text-primary">
+                          {selectedHouse.appliances.reduce((sum, app) => 
+                            sum + (app.quantity * app.wattage * app.hours) / 1000, 0
+                          ).toFixed(1)} kWh
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
